@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from aiohttp import web
 from music_assistant_models.enums import MediaType, ProviderTier, StreamType
 
-from openradio_in import OpenRadioINProvider
 from tests import DOMAIN
 
 if TYPE_CHECKING:
     from music_assistant.mass import MusicAssistant
+    from music_assistant.models.music_provider import MusicProvider
 
 STATIONS = [
     {
@@ -40,7 +40,7 @@ STATIONS = [
 ]
 
 
-async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> OpenRadioINProvider:
+async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> MusicProvider:
     async def stations_handler(_request: web.Request) -> web.Response:
         return web.json_response(STATIONS)
 
@@ -49,12 +49,15 @@ async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> OpenR
     server = await aiohttp_server(app)  # type: ignore[operator]
     step = await mass.config.setup_provider(DOMAIN)
     assert step.result is not None
-    provider = mass.get_provider(step.result["instance_id"])
-    assert isinstance(provider, OpenRadioINProvider)
-    provider.stations_url = str(server.make_url("/stations.json"))
-    provider.stations_fallback_url = str(server.make_url("/missing.json"))
-    provider._stations = {}  # noqa: SLF001
-    await provider._refresh_stations()  # noqa: SLF001
+    provider = cast("MusicProvider", mass.get_provider(step.result["instance_id"]))
+    assert provider.domain == DOMAIN
+
+    # Point the loaded provider at the mock catalog and refresh its cache.
+    provider_any = cast("Any", provider)
+    provider_any.stations_url = str(server.make_url("/stations.json"))
+    provider_any.stations_fallback_url = str(server.make_url("/missing.json"))
+    provider_any._stations = {}  # noqa: SLF001
+    await provider_any._refresh_stations()  # noqa: SLF001
     return provider
 
 
