@@ -1,0 +1,14 @@
+{
+  "manifest": {
+    "name": "OpenRadio IN",
+    "description": "Curated Indian radio stations from OpenRadio-IN, browsable by language, state, and genre."
+  },
+  "media": {
+    "folder": {
+      "by_language": { "name": "By language" },
+      "by_state": { "name": "By state" },
+      "by_genre": { "name": "By genre" },
+      "all_stations": { "name": "All stations" }
+    }
+  }
+}

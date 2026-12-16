@@ -1,0 +1,12 @@
+﻿{
+  "type": "music",
+  "domain": "openradio_in",
+  "stage": "beta",
+  "name": "OpenRadio IN",
+  "description": "Curated Indian radio stations from OpenRadio-IN, browsable by language, state, and genre.",
+  "codeowners": ["@Kedharnadh"],
+  "provides": ["radio"],
+  "requirements": [],
+  "documentation": "https://github.com/Kedharnadh/ma-provider-openradio-in#readme",
+  "multi_instance": false
+}
