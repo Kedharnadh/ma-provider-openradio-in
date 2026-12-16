@@ -1,4 +1,4 @@
-"""
+﻿"""
 Move the server this provider is developed against to a release of the server.
 
 It sets the release in the `music-assistant` line of pyproject.toml and copies the requirements
@@ -31,11 +31,13 @@ MANIFEST = (
 def main() -> int:
     """Move the pin to the release given on the command line and return the exit code."""
     if len(sys.argv) != 2:
-        print(__doc__)
+        sys.stderr.write(f"{__doc__}\n")
         return 2
     version = sys.argv[1]
     if not VERSION.fullmatch(version):
-        print(f"{version!r} is not a release of the server, such as 2.11.0 or 2.11.0b10")
+        sys.stderr.write(
+            f"{version!r} is not a release of the server, such as 2.11.0 or 2.11.0b10\n"
+        )
         return 1
     with urllib.request.urlopen(MANIFEST.format(version), timeout=30) as response:  # noqa: S310 - a fixed https address
         requirements = json.load(response)["requirements"]
@@ -44,10 +46,12 @@ def main() -> int:
     content, pins = PIN.subn(version, content)
     content, blocks = SENDSPIN.subn(lambda _: lines, content)
     if pins != 1 or blocks != 1:
-        print("pyproject.toml does not hold the server line and the Sendspin requirements once")
+        sys.stderr.write(
+            "pyproject.toml does not hold the server line and the Sendspin requirements once\n"
+        )
         return 1
     PYPROJECT.write_text(content, encoding="utf-8")
-    print(f"the server is now {version}; now run: uv lock && uv run pytest")
+    sys.stdout.write(f"the server is now {version}; now run: uv lock && uv run pytest\n")
     return 0
 
 

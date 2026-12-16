@@ -7,9 +7,9 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 import pytest
+from music_assistant import providers
 from music_assistant_models.provider import ProviderManifest
 
-from music_assistant import providers
 from tests import DOMAIN, REPOSITORY
 
 # where the community catalog and the server take the provider from: a folder named after its
