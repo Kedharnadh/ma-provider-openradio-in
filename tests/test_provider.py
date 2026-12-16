@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from aiohttp import web
-from music_assistant.models.music_provider import MusicProvider
 from music_assistant_models.enums import MediaType, ProviderTier, StreamType
 
+from openradio_in import OpenRadioINProvider
 from tests import DOMAIN
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ STATIONS = [
 ]
 
 
-async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> MusicProvider:
+async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> OpenRadioINProvider:
     async def stations_handler(_request: web.Request) -> web.Response:
         return web.json_response(STATIONS)
 
@@ -50,11 +50,11 @@ async def _setup_provider(mass: MusicAssistant, aiohttp_server: object) -> Music
     step = await mass.config.setup_provider(DOMAIN)
     assert step.result is not None
     provider = mass.get_provider(step.result["instance_id"])
-    assert isinstance(provider, MusicProvider)
-    provider.stations_url = str(server.make_url("/stations.json"))  # type: ignore[attr-defined]
-    provider.stations_fallback_url = str(server.make_url("/missing.json"))  # type: ignore[attr-defined]
+    assert isinstance(provider, OpenRadioINProvider)
+    provider.stations_url = str(server.make_url("/stations.json"))
+    provider.stations_fallback_url = str(server.make_url("/missing.json"))
     provider._stations = {}  # noqa: SLF001
-    await provider._refresh_stations()  # type: ignore[attr-defined]  # noqa: SLF001
+    await provider._refresh_stations()  # noqa: SLF001
     return provider
 
 
