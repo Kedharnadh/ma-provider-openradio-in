@@ -1,4 +1,4 @@
-﻿# Music Assistant provider: OpenRadio IN
+# Music Assistant provider: OpenRadio IN
 
 [Music Assistant](https://music-assistant.io) provider that exposes the curated
 [OpenRadio-IN](https://github.com/Kedharnadh/OpenRadio-IN) Indian radio catalog.

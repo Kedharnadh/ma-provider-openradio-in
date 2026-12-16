@@ -1,4 +1,4 @@
-﻿"""Tests of the provider, loaded by a real server."""
+"""Tests of the provider, loaded by a real server."""
 
 from aiohttp import web
 from music_assistant_models.enums import MediaType, ProviderTier, StreamType
