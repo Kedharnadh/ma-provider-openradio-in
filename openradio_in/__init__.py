@@ -1,4 +1,5 @@
-"""OpenRadio-IN music provider for Music Assistant.
+﻿"""
+OpenRadio-IN music provider for Music Assistant.
 
 Exposes the curated OpenRadio-IN Indian radio catalog as a Music Assistant
 radio source. Stations are loaded from the OpenRadio-IN stations.json feed and
@@ -7,10 +8,11 @@ can be browsed by language, state, and genre.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohttp import ClientError, ClientTimeout
+from music_assistant.controllers.cache import use_cache
+from music_assistant.models.music_provider import MusicProvider
 from music_assistant_models.enums import (
     ContentType,
     ImageType,
@@ -25,7 +27,6 @@ from music_assistant_models.media_items import (
     BrowseFolder,
     MediaItemImage,
     MediaItemLink,
-    MediaItemType,
     ProviderMapping,
     Radio,
     SearchResults,
@@ -33,15 +34,14 @@ from music_assistant_models.media_items import (
 )
 from music_assistant_models.streamdetails import StreamDetails
 
-from music_assistant.controllers.cache import use_cache
-from music_assistant.models.music_provider import MusicProvider
-
 if TYPE_CHECKING:
-    from music_assistant_models.config_entries import ProviderConfig
-    from music_assistant_models.provider import ProviderManifest
+    from collections.abc import AsyncGenerator, Sequence
 
     from music_assistant.mass import MusicAssistant
     from music_assistant.models import ProviderInstanceType
+    from music_assistant_models.config_entries import ProviderConfig
+    from music_assistant_models.media_items import MediaItemType
+    from music_assistant_models.provider import ProviderManifest
 
 SUPPORTED_FEATURES = {
     ProviderFeature.BROWSE,
@@ -158,79 +158,98 @@ class OpenRadioINProvider(MusicProvider):
     async def browse(self, path: str) -> Sequence[MediaItemType | BrowseFolder]:
         """Browse OpenRadio-IN stations."""
         path_parts = [] if "://" not in path else path.split("://")[1].split("/")
-        subpath = path_parts[0] if len(path_parts) > 0 else ""
+        subpath = path_parts[0] if path_parts else ""
         subsubpath = path_parts[1] if len(path_parts) > 1 else ""
 
         if not subpath:
-            return [
-                BrowseFolder(
-                    item_id="language",
-                    provider=self.domain,
-                    path=path + "language",
-                    name="By language",
-                    translation_key="by_language",
-                ),
-                BrowseFolder(
-                    item_id="state",
-                    provider=self.domain,
-                    path=path + "state",
-                    name="By state",
-                    translation_key="by_state",
-                ),
-                BrowseFolder(
-                    item_id="genre",
-                    provider=self.domain,
-                    path=path + "genre",
-                    name="By genre",
-                    translation_key="by_genre",
-                ),
-                BrowseFolder(
-                    item_id="all",
-                    provider=self.domain,
-                    path=path + "all",
-                    name="All stations",
-                    translation_key="all_stations",
-                ),
-            ]
+            return self._root_folders(path)
 
         stations = await self._stations_list()
         if subpath == "all":
             return [self._parse_radio(station) for station in self._sorted_stations(stations)]
         if subpath == "language":
-            if subsubpath:
-                return [
-                    self._parse_radio(station)
-                    for station in self._sorted_stations(stations)
-                    if self._eq(station.get("language"), subsubpath)
-                ]
-            return self._folders(path, self._values(stations, "language"))
+            return self._browse_language(path, stations, subsubpath)
         if subpath == "state":
-            if subsubpath:
-                return [
-                    self._parse_radio(station)
-                    for station in self._sorted_stations(stations)
-                    if self._eq(station.get("state"), subsubpath)
-                ]
-            return self._folders(path, self._values(stations, "state"))
+            return self._browse_state(path, stations, subsubpath)
         if subpath == "genre":
-            if subsubpath:
-                wanted = self._norm(subsubpath)
-                return [
-                    self._parse_radio(station)
-                    for station in self._sorted_stations(stations)
-                    if wanted
-                    in {
-                        self._norm(value)
-                        for value in [
-                            *(station.get("categories") or []),
-                            *(station.get("genre") or []),
-                        ]
-                    }
-                ]
-            return self._folders(path, self._list_values(stations, ("categories", "genre")))
+            return self._browse_genre(path, stations, subsubpath)
         return []
 
-    async def get_library_radios(self) -> AsyncGenerator[Radio, None]:
+    def _root_folders(self, path: str) -> list[BrowseFolder]:
+        """Return top-level browse folders."""
+        return [
+            BrowseFolder(
+                item_id="language",
+                provider=self.domain,
+                path=path + "language",
+                name="By language",
+                translation_key="by_language",
+            ),
+            BrowseFolder(
+                item_id="state",
+                provider=self.domain,
+                path=path + "state",
+                name="By state",
+                translation_key="by_state",
+            ),
+            BrowseFolder(
+                item_id="genre",
+                provider=self.domain,
+                path=path + "genre",
+                name="By genre",
+                translation_key="by_genre",
+            ),
+            BrowseFolder(
+                item_id="all",
+                provider=self.domain,
+                path=path + "all",
+                name="All stations",
+                translation_key="all_stations",
+            ),
+        ]
+
+    def _browse_language(
+        self, path: str, stations: list[dict[str, Any]], value: str
+    ) -> Sequence[MediaItemType | BrowseFolder]:
+        """Browse stations by language."""
+        if value:
+            return [
+                self._parse_radio(station)
+                for station in self._sorted_stations(stations)
+                if self._eq(station.get("language"), value)
+            ]
+        return self._folders(path, self._values(stations, "language"))
+
+    def _browse_state(
+        self, path: str, stations: list[dict[str, Any]], value: str
+    ) -> Sequence[MediaItemType | BrowseFolder]:
+        """Browse stations by state."""
+        if value:
+            return [
+                self._parse_radio(station)
+                for station in self._sorted_stations(stations)
+                if self._eq(station.get("state"), value)
+            ]
+        return self._folders(path, self._values(stations, "state"))
+
+    def _browse_genre(
+        self, path: str, stations: list[dict[str, Any]], value: str
+    ) -> Sequence[MediaItemType | BrowseFolder]:
+        """Browse stations by genre/category."""
+        if value:
+            wanted = self._norm(value)
+            return [
+                self._parse_radio(station)
+                for station in self._sorted_stations(stations)
+                if wanted
+                in {
+                    self._norm(item)
+                    for item in [*(station.get("categories") or []), *(station.get("genre") or [])]
+                }
+            ]
+        return self._folders(path, self._list_values(stations, ("categories", "genre")))
+
+    async def get_library_radios(self) -> AsyncGenerator[Radio]:
         """Return the full OpenRadio-IN catalog as radio items."""
         stations = await self._stations_list()
         for station in self._sorted_stations(stations):
