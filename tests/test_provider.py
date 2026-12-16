@@ -1,4 +1,4 @@
-﻿"""Tests of the provider, loaded by a real server."""
+"""Tests of the provider, loaded by a real server."""
 
 from __future__ import annotations
 

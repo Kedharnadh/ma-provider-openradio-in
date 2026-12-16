@@ -1,4 +1,4 @@
-﻿"""
+"""
 OpenRadio-IN music provider for Music Assistant.
 
 Exposes the curated OpenRadio-IN Indian radio catalog as a Music Assistant

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Move the server this provider is developed against to a release of the server.
 
 It sets the release in the `music-assistant` line of pyproject.toml and copies the requirements

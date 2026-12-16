@@ -1,1 +1,1 @@
-﻿"""Utility scripts for the OpenRadio-IN Music Assistant provider."""
+"""Utility scripts for the OpenRadio-IN Music Assistant provider."""
