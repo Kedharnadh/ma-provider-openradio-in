@@ -20,18 +20,6 @@
 The catalog is maintained in the [OpenRadio-IN](https://github.com/Kedharnadh/OpenRadio-IN) repository,
 so newly added or updated stations become available without updating this provider.
 
-## Install (Music Assistant community catalog)
-
-1. Publish a GitHub release (current: [`v0.1.0`](https://github.com/Kedharnadh/ma-provider-openradio-in/releases/tag/v0.1.0)).
-2. Submit the repository to the [Music Assistant community catalog](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml).
-3. In Music Assistant, enable the community catalog in Marketplace and install **OpenRadio IN**.
-
-Catalog submission values:
-
-- **Domain:** `openradio_in`
-- **Repository:** `https://github.com/Kedharnadh/ma-provider-openradio-in`
-- **Release tag:** `v0.1.0`
-
 ## Development
 
 This repo follows the [Music Assistant community provider template](https://github.com/music-assistant/community-provider-template).
