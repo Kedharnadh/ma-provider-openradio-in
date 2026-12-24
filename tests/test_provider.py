@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from aiohttp import web
 from music_assistant_models.enums import MediaType, ProviderTier, StreamType
+from music_assistant_models.media_items import Radio
 
 from tests import DOMAIN
 
@@ -36,6 +37,15 @@ STATIONS = [
         "categories": ["AIR"],
         "genre": ["News"],
         "streams": [{"url": "https://stream.example/vividh.mp3", "codec": "MP3", "priority": 1}],
+    },
+    {
+        "id": "radio_india",
+        "name": "Radio India Live",
+        "language": "Telugu, Hindi, English",
+        "state": "Delhi",
+        "categories": ["News"],
+        "genre": ["Talk"],
+        "streams": [{"url": "https://stream.example/india.mp3", "codec": "MP3", "priority": 1}],
     },
 ]
 
@@ -74,14 +84,29 @@ async def test_browse_search_and_stream(mass: MusicAssistant, aiohttp_server: ob
     result = await provider.search("Radio Ala 90.8", [MediaType.RADIO])
     assert [radio.name for radio in result.radio] == ["Radio Ala 90.8 FM"]
 
+    # Search also matches a language in the catalog's comma-separated language field.
+    by_language = await provider.search("English", [MediaType.RADIO])
+    assert [radio.item_id for radio in by_language.radio] == ["radio_india"]
+
     root = await provider.browse(f"{DOMAIN}://")
     assert [item.name for item in root] == ["By language", "By state", "By genre", "All stations"]
 
     languages = await provider.browse(f"{DOMAIN}://language")
-    assert [item.name for item in languages] == ["Hindi", "Telugu"]
+    assert [item.name for item in languages] == ["English", "Hindi", "Telugu"]
 
     telugu = await provider.browse(f"{DOMAIN}://language/Telugu")
-    assert [radio.item_id for radio in telugu] == ["radio_ala"]
+    assert [radio.item_id for radio in telugu] == ["radio_ala", "radio_india"]
+
+    hindi = await provider.browse(f"{DOMAIN}://language/Hindi")
+    assert [radio.item_id for radio in hindi] == ["air_vividh", "radio_india"]
+
+    english = await provider.browse(f"{DOMAIN}://language/English")
+    assert len(english) == 1
+    english_radio = english[0]
+    assert isinstance(english_radio, Radio)
+    assert english_radio.item_id == "radio_india"
+    assert list(english_radio.metadata.languages or []) == ["Telugu", "Hindi", "English"]
+    assert await provider.browse(f"{DOMAIN}://language/Marathi") == []
 
     details = await provider.get_stream_details("radio_ala", MediaType.RADIO)
     assert details.stream_type == StreamType.HTTP

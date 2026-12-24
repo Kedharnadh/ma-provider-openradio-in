@@ -7,12 +7,15 @@
 - **Type:** Music provider (Radio)
 - **Catalog source:** OpenRadio-IN `stations.json` (GitHub Pages, with raw GitHub fallback)
 - **Repository:** https://github.com/Kedharnadh/ma-provider-openradio-in
-- **Latest release:** [`v0.1.0`](https://github.com/Kedharnadh/ma-provider-openradio-in/releases/tag/v0.1.0)
+- **Latest release:** [`v0.2.0`](https://github.com/Kedharnadh/ma-provider-openradio-in/releases/tag/v0.2.0)
 
 ## What it does
 
 - Loads stations from the OpenRadio-IN catalog feed.
 - Browse by **language**, **state**, **genre/category**, or **all stations**.
+- Filter by language in Music Assistant under **Browse → OpenRadio IN → By language**;
+  stations broadcasting in multiple languages appear under every language they list.
+  The Radios library itself has no language filter, but global search also matches language names.
 - Search by station name, local names (Telugu/Hindi), language, state, city, and tags.
 - Plays the station's selected stream URL (HLS/MP3/AAC as provided by the catalog).
 - No account or API key required.

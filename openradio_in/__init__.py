@@ -211,12 +211,12 @@ class OpenRadioINProvider(MusicProvider):
     def _browse_language(
         self, path: str, stations: list[dict[str, Any]], value: str
     ) -> Sequence[MediaItemType | BrowseFolder]:
-        """Browse stations by language."""
+        """Browse stations by any of the languages they broadcast in."""
         if value:
             return [
                 self._parse_radio(station)
                 for station in self._sorted_stations(stations)
-                if self._eq(station.get("language"), value)
+                if self._has_value(station.get("language"), value)
             ]
         return self._folders(path, self._values(stations, "language"))
 
@@ -228,7 +228,7 @@ class OpenRadioINProvider(MusicProvider):
             return [
                 self._parse_radio(station)
                 for station in self._sorted_stations(stations)
-                if self._eq(station.get("state"), value)
+                if self._has_value(station.get("state"), value)
             ]
         return self._folders(path, self._values(stations, "state"))
 
@@ -328,6 +328,9 @@ class OpenRadioINProvider(MusicProvider):
         homepage = str(station.get("homepage") or "").strip()
         if homepage:
             radio.metadata.links = {MediaItemLink(type=LinkType.WEBSITE, url=homepage)}
+        languages = self._split_values(station.get("language"))
+        if languages:
+            radio.metadata.languages = UniqueList(languages)
         # Keep a useful description for UIs that show it.
         details = [
             str(station.get("language") or "").strip(),
@@ -382,15 +385,25 @@ class OpenRadioINProvider(MusicProvider):
         return str(value or "").strip().casefold()
 
     @classmethod
-    def _eq(cls, value: Any, other: str) -> bool:
-        """Compare values case-insensitively."""
-        return cls._norm(value) == cls._norm(other)
+    def _split_values(cls, value: Any) -> list[str]:
+        """Split a comma-separated catalog field into distinct non-empty values."""
+        parts = [part.strip() for part in str(value or "").split(",")]
+        return list(dict.fromkeys(part for part in parts if part))
+
+    @classmethod
+    def _has_value(cls, value: Any, other: str) -> bool:
+        """Check whether a possibly comma-separated field contains a value."""
+        wanted = cls._norm(other)
+        return any(cls._norm(part) == wanted for part in cls._split_values(value))
 
     @classmethod
     def _values(cls, stations: list[dict[str, Any]], key: str) -> list[str]:
-        """Collect unique non-empty string values for a key."""
-        values = {str(station.get(key) or "").strip() for station in stations}
-        return sorted((value for value in values if value), key=str.casefold)
+        """Collect unique non-empty values for a key, splitting comma-separated fields."""
+        values: dict[str, str] = {}
+        for station in stations:
+            for part in cls._split_values(station.get(key)):
+                values.setdefault(part.casefold(), part)
+        return sorted(values.values(), key=str.casefold)
 
     @classmethod
     def _list_values(cls, stations: list[dict[str, Any]], keys: tuple[str, ...]) -> list[str]:

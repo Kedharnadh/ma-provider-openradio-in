@@ -8,5 +8,6 @@
   "provides": ["radio"],
   "requirements": [],
   "documentation": "https://github.com/Kedharnadh/ma-provider-openradio-in#readme",
+  "icon": "radio",
   "multi_instance": false
 }
